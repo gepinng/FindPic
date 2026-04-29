@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>资源嗅探 - 图片列表</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f7f6; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .card { background: white; padding: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow: hidden; }
+        img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; background: #eee; }
+        .info { font-size: 11px; color: #666; margin-top: 8px; word-break: break-all; }
+        .size { color: #2ea44f; font-weight: bold; }
+        .badge { background: #0366d6; color: white; padding: 2px 5px; border-radius: 3px; font-size: 10px; }
+    </style>
+</head>
+<body>
+    <h3>🖼️ 页面已加载图片分析</h3>
+    <button onclick="analyze()" style="padding: 8px 15px; margin-bottom: 20px; cursor:pointer;">重新扫描资源</button>
+    <div id="gallery" class="grid"></div>
+
+    <script>
+        function analyze() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+            
+            // 获取所有性能条目中的资源
+            const resources = performance.getEntriesByType('resource');
+            
+            // 过滤出图片类型 (通过 initiatorType 或后缀名)
+            const images = resources.filter(r => 
+                r.initiatorType === 'img' || 
+                r.initiatorType === 'css' || // 背景图
+                /\.(jpg|jpeg|png|gif|webp|svg|avif)/i.test(r.name)
+            );
+
+            if (images.length === 0) {
+                gallery.innerHTML = '<p>未发现已加载的图片资源，请确保页面已完全加载。</p>';
+                return;
+            }
+
+            images.forEach(img => {
+                const sizeKB = (img.transferSize / 1024).toFixed(2);
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                // 某些图片可能是 base64 或 0 字节（缓存命中）
+                const sizeDisplay = sizeKB > 0 ? `${sizeKB} KB` : "缓存/未知";
+
+                card.innerHTML = `
+                    <img src="${img.name}" onerror="this.src='https://placehold.co'">
+                    <div class="info">
+                        <span class="badge">${img.initiatorType}</span>
+                        <span class="size">${sizeDisplay}</span>
+                        <div style="margin-top:5px;">${img.name.split('/').pop().split('?')[0]}</div>
+                        <a href="${img.name}" target="_blank" style="color:#0366d6; text-decoration:none;">[查看原图]</a>
+                    </div>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        // 页面加载完成后自动分析一次
+        window.onload = analyze;
+    </script>
+</body>
+</html>
